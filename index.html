@@ -276,5 +276,100 @@ function openRosenka(){
 }
 </script>
  
+<div class="panel">
+  <h3>地番の存在確認</h3>
+  <button onclick="lookupChiban()">
+    地番を照会する
+  </button>
+  <div id="chibanResult"
+    style="margin-top:15px;"></div>
+  <p style="font-size:11px;">
+    出典：登記所備付地図データ
+    （法務省、G空間情報センター提供）
+    をGeonexが加工して使用
+  </p>
+</div>
+
+<script>
+async function lookupChiban(){
+  const result =
+    document.getElementById("chibanResult");
+
+  const values = ["pref","city","town","chiban"]
+    .map(id =>
+      document.getElementById(id).value.trim());
+
+  if(values.some(v => !v)){
+    result.textContent =
+      "すべての項目を入力してください。";
+    return;
+  }
+
+  const q = values.join("").normalize("NFKC");
+
+  const direct =
+    "https://geonex-maps.com/p/"
+    + encodeURIComponent(q);
+
+  result.textContent = "地番を照会中…";
+
+  function addLink(url,label){
+    const a = document.createElement("a");
+    const u = new URL(url);
+    if(u.origin !== "https://geonex-maps.com")
+      return;
+    a.href = u.href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = label;
+    a.style.display = "block";
+    a.style.padding = "12px 0";
+    result.appendChild(a);
+  }
+
+  try{
+    const response = await fetch(
+      "https://geonex-maps.com/lookup?q="
+      + encodeURIComponent(q)
+    );
+
+    if(!response.ok) throw new Error();
+
+    const data = await response.json();
+
+    result.textContent = "";
+
+    if(data.status === "found"){
+      result.textContent = data.exact === false
+        ? "注意：完全一致ではありません。"
+        : "検索結果：1件。地番を照合してください。";
+
+      addLink(data.url || direct,
+        "土地の筆界を表示");
+
+    }else if(data.status === "ambiguous"){
+      result.textContent = "複数の候補があります。";
+
+      for(const c of data.candidates || []){
+        addLink(c.url,
+          c.address + " " + c.chiban);
+      }
+
+    }else if(data.status === "not_found"){
+      result.textContent =
+        "該当する地番が見つかりません。";
+    }else{
+      throw new Error();
+    }
+
+  }catch(e){
+    result.textContent =
+      "API照会に失敗しました。直接検索をお試しください。";
+
+    addLink(direct,"地番地図を開く");
+  }
+}
+</script>
+
 </body>
 </html>
