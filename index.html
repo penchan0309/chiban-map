@@ -192,5 +192,89 @@ async function searchLand(){
   }
 }
 </script>
+ 
+<div class="panel">
+  <h3>相続税・贈与税 財産評価</h3>
+
+  <label>相続開始日・贈与日（任意）</label>
+  <input type="date" id="valuationDate"
+    onchange="selectValuationYear()">
+
+  <label>財産評価基準年分</label>
+  <select id="rosenkaYear">
+    <option value="r08">令和8年（2026年）</option>
+    <option value="r07">令和7年（2025年）</option>
+    <option value="r06">令和6年（2024年）</option>
+    <option value="r05">令和5年（2023年）</option>
+    <option value="r04">令和4年（2022年）</option>
+    <option value="r03">令和3年（2021年）</option>
+    <option value="r02">令和2年（2020年）</option>
+    <option value="r01">令和元年（2019年）</option>
+    <option value="h30">平成30年（2018年）</option>
+  </select>
+
+  <p id="yearMessage"
+    style="font-size:13px;color:#b45309;">
+  </p>
+
+  <button onclick="openRosenka()"
+    style="background:#166534;">
+    路線価図・評価倍率表を開く
+  </button>
+
+  <p style="font-size:12px;color:#64748b;">
+    出典：国税庁 財産評価基準書
+  </p>
+</div>
+
+<script>
+function selectValuationYear(){
+  const date =
+    document.getElementById("valuationDate").value;
+  const message =
+    document.getElementById("yearMessage");
+
+  if(!date){
+    message.textContent = "";
+    return;
+  }
+
+  const year = Number(date.slice(0,4));
+  const select =
+    document.getElementById("rosenkaYear");
+
+  if(year === 2018){
+    select.value = "h30";
+  }else if(year >= 2019 && year <= 2026){
+    select.value =
+      "r" + String(year - 2018).padStart(2,"0");
+  }else{
+    select.value = "";
+    message.textContent =
+      "指定された年分は現在の対応範囲外です。";
+    return;
+  }
+
+  message.textContent =
+    "取得日に対応する年分を選択しました。";
+}
+
+function openRosenka(){
+  const year =
+    document.getElementById("rosenkaYear").value;
+
+  if(!year){
+    alert("財産評価基準年分を選択してください。");
+    return;
+  }
+
+  const url =
+    "https://www.rosenka.nta.go.jp/main_"
+    + year + "/index.htm";
+
+  window.open(url,"_blank","noopener,noreferrer");
+}
+</script>
+ 
 </body>
 </html>
